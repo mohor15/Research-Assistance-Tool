@@ -84,6 +84,10 @@ class EmailSettingsBody(BaseModel):
     auto_delivery_enabled: Optional[bool] = None
 
 
+class TranslateBody(BaseModel):
+    texts: list[str]
+
+
 class SendBody(BaseModel):
     recipient: Optional[str] = None
 
@@ -336,13 +340,37 @@ def create_app() -> FastAPI:
             raise HTTPException(409, "Generate the newsletter first.")
         return generated
 
+    def _translator():
+        from research_assistant.llm.client import create_ollama_client
+
+        return create_ollama_client(get_config())
+
+    @api.post("/translate")
+    def translate(body: TranslateBody):
+        from research_assistant.llm.translate import translate_texts
+
+        if len(body.texts) > 100 or sum(len(t) for t in body.texts) > 60_000:
+            raise HTTPException(413, "Too much text to translate at once.")
+        return {"texts": translate_texts(_translator(), body.texts)}
+
+    @api.post("/newsletter/translate")
+    def translate_newsletter(generated: dict = Depends(generated_newsletter)):
+        from research_assistant.llm.translate import translate_markdown
+
+        return {"markdown": translate_markdown(_translator(), generated["markdown"])}
+
     @api.get("/newsletter/pdf")
-    def newsletter_pdf(generated: dict = Depends(generated_newsletter)):
+    def newsletter_pdf(lang: str = "en", generated: dict = Depends(generated_newsletter)):
         from research_assistant.reporting.newsletter_pdf import render_newsletter_pdf
 
+        markdown = generated["markdown"]
+        if lang == "ja":
+            from research_assistant.llm.translate import translate_markdown
+
+            markdown = translate_markdown(_translator(), markdown)
         return Response(
-            render_newsletter_pdf(generated["markdown"]), media_type="application/pdf",
-            headers={"Content-Disposition": 'attachment; filename="nomura_newsletter.pdf"'},
+            render_newsletter_pdf(markdown, japanese=lang == "ja"), media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="agentic_ai_research_newsletter.pdf"'},
         )
 
     @api.get("/email/settings")

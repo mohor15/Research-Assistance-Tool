@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { api, useApi } from "./api.js";
 import { DigestEvent, score } from "./events.jsx";
-import { Alert, Caption, Card, Expander, Link, Loading, Meta, Metrics, Select, Table, useAction, useFormat, useLanguage } from "./ui.jsx";
+import { Alert, Caption, Card, Dot, Expander, Link, Loading, Meta, Metrics, PageHeader, Select, Table, useAction, useFormat, useLanguage } from "./ui.jsx";
 
 export const RUN_ICON = { success: "🟢", partial_success: "🟡", failed: "🔴" };
 
@@ -61,8 +61,10 @@ export default function Admin() {
 
   return (
     <>
-      <h2>{t("CURRENT / Live Scan")}</h2>
-      <Caption>{t("A manually-triggered, rolling scan covering")} [now - {hours}h, now) — {t("independent of the 08:00/20:00 scheduler")}.</Caption>
+      <PageHeader title={t("CURRENT / Live Scan")} subtitle={`${t("A manually-triggered, rolling scan covering")} [now - ${hours}h, now) — ${t("independent of the 08:00/20:00 scheduler")}.`}>
+        {state.data && <span className="scan-state"><Dot tone={active ? "warning" : "success"} />{t(active ? "Running" : "Idle")}</span>}
+        {state.data && <button className="button primary" disabled={!scan.can_launch || action.busy !== null} onClick={launch}>{t("Run Live Current Scan now")}</button>}
+      </PageHeader>
       {finished && <div className="toast" onClick={() => setFinished(false)}>✅ {t("CURRENT scan finished — the digest below is up to date.")}</div>}
       <Loading state={state}>
         {({ last_run, has_digest, events }) => (
@@ -74,11 +76,10 @@ export default function Admin() {
             {scan.initializing && <Alert>{t("Scan launch is starting up — waiting for it to register...")}</Alert>}
             {scan.startup_failure && <Alert level="error">{scan.startup_failure}</Alert>}
             {action.notice}
-            <button className="button primary" disabled={!scan.can_launch || action.busy !== null} onClick={launch}>{t("Run Live Current Scan now")}</button>
             <h3>{t("Events in last CURRENT digest")}</h3>
             {!has_digest && <Alert>{t("No CURRENT digest has ever been persisted.")}</Alert>}
             {has_digest && events.length === 0 && <Alert>{t("No qualifying developments found")}。{t("This is a valid, successful empty result.")}</Alert>}
-            {events.map((d) => <DigestEvent key={d.event.id} detail={d} />)}
+            {events.map((d, i) => <DigestEvent key={d.event.id} detail={d} index={i} />)}
           </>
         )}
       </Loading>
@@ -95,8 +96,7 @@ function Explorer() {
   const [chosen, setChosen] = useState("");
   return (
     <>
-      <h2>{t("CURRENT Scan Explorer")}</h2>
-      <Caption>{t("Transparent, read-only view of one CURRENT run")}</Caption>
+      <PageHeader title={t("CURRENT Scan Explorer")} subtitle={t("Transparent, read-only view of one CURRENT run")} />
       <Loading state={runs}>
         {(options) => {
           if (!options.length) return <Alert>{t("No CURRENT run has ever been recorded.")}</Alert>;
@@ -153,7 +153,7 @@ function RunBody({ data }) {
       <Metrics items={[["Candidates discovered", m.candidates_discovered], ["Evidence created", m.evidence_created], ["Agent candidates analyzed", m.agent_candidates_analyzed], ["Relevant developments", m.research_items_relevant], ["Events formed", m.events_formed], ["Digest-qualified events", data.events.filter((e) => e.digest_qualified).length]].map(([label, value]) => [t(label), value])} />
       <h3>{t("Pipeline Funnel")}</h3>
       <Caption>{t("Pipeline funnel explanation")}</Caption>
-      {funnel(m, data.digest_persistence_status, t).map(([title, items]) => <div key={title}><b>{t(title)}</b><Metrics items={items.map(([label, value]) => [t(label), value])} /></div>)}
+      <ol className="funnel">{funnel(m, data.digest_persistence_status, t).map(([title, items]) => <li key={title}><b>{t(title)}</b><Metrics items={items.map(([label, value]) => [t(label), value])} /></li>)}</ol>
       {Boolean(m.current_candidates_skipped_by_budget) && <Caption>{m.current_candidates_skipped_by_budget} {t("candidate(s) skipped due to the LLM budget")}</Caption>}
       <h3>{t("Analysis coverage")}</h3>
       <Metrics items={[["Evidence items (reconstructed)", data.coverage_evidence], ["Analyzed by agents", data.coverage_analyzed], ["Rejected by an agent", data.coverage_rejected_by_agent], ["Not analyzed — reason unavailable", data.coverage_not_analyzed], ["Content unavailable", data.coverage_content_unavailable], ["Relevant", data.coverage_relevant], ["Irrelevant", data.coverage_irrelevant], ["Ambiguous", data.coverage_ambiguous]].map(([label, value]) => [t(label), value])} />
@@ -191,7 +191,7 @@ function RunBody({ data }) {
       {!data.events.length && <Alert>{t("No events reconstructed for this run.")}</Alert>}
       {data.events.map((e) => (
         <Card key={e.event_id}>
-          <p><b>{e.canonical_title}</b> — {e.digest_qualified ? `✅ ${t("Digest-qualified")}` : `⛔ ${e.qualification_reason}`}</p>
+          <p><b>{t(e.canonical_title)}</b> — {e.digest_qualified ? `✅ ${t("Digest-qualified")}` : `⛔ ${e.qualification_reason}`}</p>
           <Caption>{t("Event ID")}: {e.event_id} | {t("Type")}: {t(e.event_type ?? "n/a")} | {t("Company")}: {e.primary_company} | {t("Related")}: {e.related_companies.join(", ") || t("none")}</Caption>
           <Caption>{t("Event date")}: {fmt.date(e.event_date) ?? t("None")} | {t("is_dated_development")}: {String(e.is_dated_development)} | {t("Relevance")}: {score(e.relevance_score)} | {t("Confidence")}: {score(e.confidence_score)}</Caption>
           <Caption>{t("ResearchItems")}: {e.research_item_ids.join(", ") || t("none")} | {t("Report")}: {e.report_title ?? "n/a"}</Caption>

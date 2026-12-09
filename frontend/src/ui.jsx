@@ -1,10 +1,19 @@
 import { createContext, useContext, useState } from "react";
+import { EXTRA_TRANSLATIONS } from "./i18nExtra.js";
 
 export const Meta = createContext({ timezone: "Asia/Kolkata" });
-export const Language = createContext({ language: "en", setLanguage: () => {}, t: (text) => text });
+export const Language = createContext({ language: "en", setLanguage: () => {}, t: (text) => text, tf: (text) => text });
 
-export const TRANSLATIONS = {
-  "NOMURA AI & FINTECH INTELLIGENCE": "野村 AI・フィンテック インテリジェンス",
+const BASE_TRANSLATIONS = {
+  "Score": "スコア",
+  "Triage confidence": "トリアージ信頼度",
+  "Sample preview": "サンプルプレビュー",
+  "Generation is disabled.": "生成機能は無効です。",
+  "Exit sample": "サンプルを終了",
+  "Preview with sample data": "サンプルデータでプレビュー",
+  "Selection": "選択",
+  "Preview": "プレビュー",
+  
   "Log in": "ログイン",
   "Username": "ユーザー名",
   "Password": "パスワード",
@@ -322,6 +331,8 @@ export const TRANSLATIONS = {
   "n/a": "なし",
 };
 
+export const TRANSLATIONS = { ...BASE_TRANSLATIONS, ...EXTRA_TRANSLATIONS };
+
 export function useLanguage() {
   return useContext(Language);
 }
@@ -356,6 +367,58 @@ export const Alert = ({ level = "info", children }) => <div className={`alert al
 export const Caption = ({ children }) => <p className="caption">{children}</p>;
 export const SectionLabel = ({ children }) => <div className="section-label">{children}</div>;
 
+export function PageHeader({ title, subtitle, children }) {
+  return (
+    <div className="page-header">
+      <div>
+        <h2>{title}</h2>
+        {subtitle && <p className="page-sub">{subtitle}</p>}
+      </div>
+      {children && <div className="page-actions">{children}</div>}
+    </div>
+  );
+}
+
+/** Segmented control: options are [value, label]. */
+export function Segmented({ value, onChange, options, label }) {
+  return (
+    <div className="segmented" role="group" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button key={v} type="button" className={String(v) === String(value) ? "active" : ""} onClick={() => onChange(v)}>{text}</button>
+      ))}
+    </div>
+  );
+}
+
+/** Horizontal bar list: rows of [label, value]. */
+export function BarList({ rows, empty }) {
+  const max = Math.max(1, ...rows.map(([, v]) => v));
+  if (!rows.length) return <Caption>{empty}</Caption>;
+  return (
+    <ul className="bar-list">
+      {rows.map(([label, value]) => (
+        <li key={label}>
+          <span className="bar-label" title={label}>{label}</span>
+          <span className="bar-track"><span className="bar-fill" style={{ width: `${(value / max) * 100}%` }} /></span>
+          <span className="bar-value">{value}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Kpi({ label, value, hint, tone }) {
+  return (
+    <div className="kpi">
+      <div className="kpi-label">{label}</div>
+      <div className="kpi-value">{tone && <Dot tone={tone} />}{value ?? "n/a"}</div>
+      {hint && <div className="kpi-hint">{hint}</div>}
+    </div>
+  );
+}
+
+export const Dot = ({ tone = "neutral" }) => <span className={`dot dot-${tone}`} aria-hidden="true" />;
+
 export function Metric({ label, value }) {
   return (
     <div className="metric">
@@ -366,7 +429,7 @@ export function Metric({ label, value }) {
 }
 
 export const Metrics = ({ items, boxed }) => (
-  <div className="grid">
+  <div className="grid metrics">
     {items.map(([label, value]) =>
       boxed ? <Card key={label}><Metric label={label} value={value} /></Card> : <Metric key={label} label={label} value={value} />,
     )}

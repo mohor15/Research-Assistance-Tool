@@ -16,11 +16,41 @@ analysis, and the scan creates 30 reportable Tier-A events:
 | Specialist deep analysis (30 articles) | 69,000–84,000 | 9,000–21,000 |
 | Tier-A report generation (30 events) | 70,000–81,000 | 9,000–21,000 |
 | **Total for 30 articles** | **152,000–180,000** | **19,000–44,000** |
-| **Grand total** |  | **about 172,000–224,000 tokens** |
+| **Grand total** |  | **about 171,000–224,000 tokens** |
 
 That is roughly **5,700–7,500 tokens per fully processed article**, with a
 midpoint around **6,600 tokens**. A practical rounded estimate is
 **approximately 200,000 tokens for 30 fully processed articles**.
+
+## Claude Opus 5.5 API cost estimate
+
+Anthropic's published Claude Opus 5.5 API rates are **$4 per million input
+tokens** and **$20 per million output tokens**. Applying those rates to the
+token ranges above, without prompt caching:
+
+| Usage for 30 articles | Tokens | Rate | Estimated cost |
+|---|---:|---:|---:|
+| Input | 152,000–180,000 | $4 / MTok | $0.61–$0.72 |
+| Output | 19,000–44,000 | $20 / MTok | $0.38–$0.88 |
+| **Combined** | **171,000–224,000** |  | **$0.99–$1.60** |
+
+Using the midpoint (166,000 input and 31,500 output tokens), the estimate is
+**about $1.29 per 30-article run**, or roughly **$0.043 per fully processed
+article**. The combined low/high totals add the respective range endpoints;
+real input and output usage may not reach those endpoints together.
+
+**Tokenizer caveat:** Anthropic notes that Opus 5.5 uses a newer tokenizer
+that produces approximately 30% more tokens for the same text than previous
+Claude tokenizers (the exact change varies by content). Since the project's
+token totals are character-based approximations, not counts from Claude's
+tokenizer, treat the costs above as a baseline estimate. If the actual
+Opus-token counts are 30% above this baseline, the illustrative range would
+be about **$1.29–$2.08 per run**, with a midpoint near **$1.68**. Actual
+billing requires measuring tokens with the selected model/API.
+
+The project currently uses local Ollama, so this is a **what-if API cost**,
+not the current scan's bill. API pricing excludes applicable taxes and any
+account-specific discounts. Prompt caching is not assumed.
 
 ## How this is estimated
 
@@ -82,3 +112,5 @@ is no per-token API charge.
   [`llm/client.py`](../src/research_assistant/llm/client.py)
 - Model and CURRENT scan limits:
   [`settings.yaml`](../config/settings.yaml)
+- Official Claude API pricing:
+  [Anthropic model pricing](https://platform.claude.com/docs/en/about-claude/pricing)
