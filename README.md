@@ -1,4 +1,4 @@
-# Nomura AI & Fintech Research Assistant
+#AI  & Fintech Research Assistant
 
 A local, agentic research-intelligence system that monitors peer banks, AI
 providers, AI/fintech startups, and strategy consultancies for meaningful AI
